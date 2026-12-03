@@ -1,0 +1,37 @@
+name: Mirror to GoFile
+
+on:
+  workflow_dispatch:
+    inputs:
+      url:
+        description: 'SourceForge download URL (full, with query string)'
+        required: true
+        type: string
+
+jobs:
+  mirror:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install jq
+        run: sudo apt-get update && sudo apt-get install -y jq
+
+      - name: Download + upload
+        run: |
+          chmod +x mirror.sh
+          ./mirror.sh "${{ inputs.url }}"
+
+      - name: Publish link as GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          LINK=$(cat download_url.txt)
+          TAG="mirror-$(date +%Y%m%d-%H%M%S)"
+          gh release create "$TAG" \
+            --title "Mirror $TAG" \
+            --notes "GoFile link: $LINK"
+            
